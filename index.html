@@ -1,0 +1,2687 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Мопс Зацепер</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: #07080a;
+      color: #f5f7fa;
+    }
+
+    /* Екран меню + сцена з потягом */
+    .menu-screen {
+      display: flex;
+      width: 100vw;
+      height: 100vh;
+    }
+
+    .menu-screen.hidden {
+      display: none;
+    }
+
+    .menu-panel {
+      width: 340px;
+      min-width: 280px;
+      height: 100%;
+      background: linear-gradient(180deg, #07080a 0%, #0e1015 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 40px 28px;
+      z-index: 10;
+      position: relative;
+      box-shadow: 18px 0 42px rgba(0, 0, 0, 0.85);
+      flex-shrink: 0;
+    }
+
+    .title-block {
+      margin-top: 12px;
+    }
+
+    .game-title {
+      font-size: 42px;
+      font-weight: 900;
+      line-height: 1.05;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 4px 20px rgba(255, 179, 0, 0.25);
+    }
+
+    .game-title span {
+      display: block;
+      color: #ffb300;
+    }
+
+    .menu-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 40px;
+    }
+
+    .play-btn {
+      width: 100%;
+      padding: 18px 24px;
+      font-size: 22px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #0b0d10;
+      background: linear-gradient(135deg, #ffc400 0%, #ff9100 100%);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(255, 160, 0, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .play-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 28px rgba(255, 160, 0, 0.5);
+      filter: brightness(1.05);
+    }
+
+    .play-btn:active {
+      transform: translateY(1px) scale(0.99);
+    }
+
+    .status-note {
+      font-size: 13px;
+      color: rgba(255, 255, 255, 0.55);
+      min-height: 20px;
+      line-height: 1.35;
+    }
+
+    .scene-panel {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      position: relative;
+      overflow: hidden;
+      background: #1b2c3b;
+    }
+
+    .scene-panel::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 105px;
+      height: 100%;
+      background: linear-gradient(
+        90deg,
+        rgba(7, 8, 10, 0.96) 0%,
+        rgba(7, 8, 10, 0.65) 38%,
+        rgba(7, 8, 10, 0.25) 72%,
+        rgba(7, 8, 10, 0) 100%
+      );
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Екран інвентарю */
+    .inventory-screen {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      background:
+        radial-gradient(circle at 22% 45%, rgba(255, 179, 0, 0.08), transparent 42%),
+        linear-gradient(135deg, #090b0e 0%, #11151c 55%, #0a0c10 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .inventory-screen.active {
+      display: block;
+    }
+
+    .inventory-screen.hidden {
+      display: none;
+    }
+
+    .money-hud {
+      position: fixed;
+      bottom: 24px;
+      left: 36px;
+      z-index: 30;
+      background: rgba(12, 16, 22, 0.92);
+      border: 1.5px solid rgba(52, 211, 153, 0.55);
+      border-radius: 14px;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgba(52, 211, 153, 0.16);
+      backdrop-filter: blur(6px);
+    }
+
+    .money-tag {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #9aa7b8;
+    }
+
+    .money-amount {
+      font-size: 22px;
+      font-weight: 900;
+      color: #34d399;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .camera-stage {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      padding: 32px 44px;
+      gap: 72px;
+    }
+
+    .inv-top-bar {
+      position: fixed;
+      top: 24px;
+      left: 44px;
+      right: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 30;
+      pointer-events: none;
+    }
+
+    .inv-heading {
+      font-size: 24px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #ffb300;
+    }
+
+    .left-character-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      margin-left: 36px;
+    }
+
+    .zone-caption {
+      font-size: 12px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.9px;
+      color: #9aa7b8;
+    }
+
+    .pug-stand {
+      width: 220px;
+      height: 350px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, rgba(255, 255, 255, 0.01) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.45), 0 14px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .pug-stand::after {
+      content: "";
+      position: absolute;
+      bottom: 18px;
+      width: 120px;
+      height: 16px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      filter: blur(4px);
+    }
+
+    .pug-svg {
+      width: 160px;
+      height: 315px;
+      z-index: 2;
+      transform: translateY(-4px);
+    }
+
+    .head-gopro {
+      opacity: 0;
+      transform: translateY(-6px) scale(0.82);
+      transform-origin: 80px 38px;
+      transition: opacity 0.3s ease, transform 0.38s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .head-gopro.equipped {
+      opacity: 1;
+      transform: translateY(0px) scale(1);
+    }
+
+    .pug-gloves {
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .pug-gloves.equipped {
+      opacity: 1;
+    }
+
+    .small-slots-row {
+      display: grid;
+      grid-template-columns: repeat(4, 56px);
+      gap: 10px;
+    }
+
+    .slot-small {
+      width: 56px;
+      height: 56px;
+      background: rgba(20, 24, 31, 0.9);
+      border: 2px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease, box-shadow 0.2s ease;
+    }
+
+    .slot-small:hover {
+      border-color: #ffb300;
+      background: rgba(255, 179, 0, 0.08);
+      transform: translateY(-2px);
+    }
+
+    .slot-small.equipped-slot {
+      border-color: #ffb300;
+      box-shadow: 0 0 18px rgba(255, 179, 0, 0.38);
+    }
+
+    .center-grid-zone {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 12px;
+      position: relative;
+    }
+
+    .center-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 92px);
+      grid-template-rows: repeat(2, 92px);
+      gap: 16px;
+    }
+
+    .slot-medium {
+      width: 92px;
+      height: 92px;
+      background: rgba(22, 27, 35, 0.92);
+      border: 2px solid rgba(255, 255, 255, 0.16);
+      border-radius: 14px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.45);
+      transition: border-color 0.14s ease, transform 0.14s ease, background 0.14s ease;
+    }
+
+    .slot-medium:hover {
+      border-color: #ffb300;
+      background: rgba(255, 179, 0, 0.09);
+      transform: translateY(-2px);
+    }
+
+    .right-journey-zone {
+      margin-left: auto;
+      margin-right: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 12px;
+      min-width: 215px;
+    }
+
+    .shop-side-btn {
+      padding: 13px 24px;
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #f5f7fa;
+      background: linear-gradient(135deg, #1b2330 0%, #263142 100%);
+      border: 2px solid rgba(52, 211, 153, 0.65);
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45), 0 0 16px rgba(52, 211, 153, 0.14);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+    }
+
+    .shop-side-btn:hover {
+      transform: translateY(-2px);
+      border-color: #34d399;
+      box-shadow: 0 12px 26px rgba(52, 211, 153, 0.25);
+    }
+
+    .tiktok-side-btn {
+      padding: 14px 26px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #1b1f29 0%, #272d3b 100%);
+      border: 2px solid rgba(255, 45, 108, 0.72);
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45), 0 0 18px rgba(0, 242, 234, 0.14);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .tiktok-side-btn:hover {
+      transform: translateY(-2px);
+      border-color: #ff2d6c;
+      box-shadow: 0 12px 28px rgba(255, 45, 108, 0.28), 0 0 20px rgba(0, 242, 234, 0.24);
+    }
+
+    .tiktok-badge-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #00f2ea;
+      box-shadow: 3px 0 0 #ff2d6c;
+    }
+
+    .journey-side-btn {
+      padding: 18px 34px;
+      font-size: 20px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      color: #0b0d10;
+      background: linear-gradient(135deg, #ffc400 0%, #ff9100 100%);
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(255, 160, 0, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.14s ease, filter 0.14s ease;
+    }
+
+    .journey-side-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 14px 32px rgba(255, 160, 0, 0.5);
+      filter: brightness(1.06);
+    }
+
+    .gopro-icon-broken {
+      width: 46px;
+      height: 38px;
+      pointer-events: none;
+    }
+
+    .slot-small .gopro-icon-broken {
+      width: 40px;
+      height: 34px;
+    }
+
+    .glove-icon {
+      width: 40px;
+      height: 40px;
+      pointer-events: none;
+    }
+
+    /* Підказка-опис при наведенні курсором */
+    .item-tooltip {
+      position: fixed;
+      z-index: 50;
+      width: 276px;
+      background: rgba(13, 16, 22, 0.97);
+      border: 1.5px solid rgba(255, 179, 0, 0.55);
+      border-radius: 14px;
+      padding: 15px 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.82);
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .item-tooltip.visible {
+      display: flex;
+    }
+
+    .tooltip-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffb300;
+      letter-spacing: 0.4px;
+    }
+
+    .tooltip-desc {
+      font-size: 13px;
+      line-height: 1.42;
+      color: #d6dde6;
+    }
+
+    .tooltip-action-hint {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #34d399;
+      margin-top: 2px;
+    }
+
+    /* Модальне вікно магазину */
+    .shop-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.84);
+      backdrop-filter: blur(7px);
+      z-index: 66;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .shop-overlay.open {
+      display: flex;
+    }
+
+    .shop-card {
+      width: min(560px, 95vw);
+      background: #10141c;
+      border: 2px solid rgba(52, 211, 153, 0.45);
+      border-radius: 20px;
+      padding: 22px 24px 20px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .shop-top-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 12px;
+    }
+
+    .shop-title {
+      font-size: 21px;
+      font-weight: 900;
+      color: #34d399;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .shop-right-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .shop-money-pill {
+      font-size: 15px;
+      font-weight: 900;
+      color: #34d399;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.4);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .shop-close-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #d6dde6;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .shop-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .shop-tab-btn {
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #b8c2cf;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 11px;
+      cursor: pointer;
+    }
+
+    .shop-tab-btn.active {
+      color: #0b0d10;
+      background: linear-gradient(135deg, #ffc400 0%, #ff9100 100%);
+      border-color: #ffc400;
+    }
+
+    .shop-items-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-height: 118px;
+    }
+
+    .shop-item-row {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+
+    .shop-item-info {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .shop-item-name {
+      font-size: 16px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .shop-item-desc {
+      font-size: 12.5px;
+      color: #a9b5c4;
+      line-height: 1.35;
+    }
+
+    .shop-buy-btn {
+      padding: 10px 16px;
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.7px;
+      color: #0b0d10;
+      background: linear-gradient(135deg, #34d399 0%, #10b981 100%);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .shop-buy-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .khryak-zone {
+      margin-top: 4px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(255, 255, 255, 0.09);
+      display: flex;
+      align-items: flex-end;
+      gap: 14px;
+    }
+
+    .khryak-avatar-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      flex-shrink: 0;
+    }
+
+    .khryak-name-tag {
+      font-size: 12px;
+      font-weight: 900;
+      color: #ff9eb5;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .khryak-speech-bubble {
+      flex: 1;
+      background: rgba(255, 158, 181, 0.08);
+      border: 1.5px solid rgba(255, 158, 181, 0.38);
+      border-radius: 14px;
+      padding: 12px 15px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: #f3f6fa;
+    }
+
+    /* Модальне вікно TikTok */
+    .tiktok-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.82);
+      backdrop-filter: blur(7px);
+      z-index: 65;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .tiktok-overlay.open {
+      display: flex;
+    }
+
+    .tiktok-card {
+      width: min(500px, 95vw);
+      background: #10131b;
+      border: 2px solid rgba(255, 45, 108, 0.45);
+      border-radius: 20px;
+      padding: 24px 26px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    .tt-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      padding-bottom: 14px;
+    }
+
+    .tt-account {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .tt-avatar {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #00f2ea 0%, #ff2d6c 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 20px;
+      color: #090b10;
+      flex-shrink: 0;
+    }
+
+    .tt-handle {
+      font-size: 18px;
+      font-weight: 800;
+      color: #ffffff;
+    }
+
+    .tt-sub {
+      font-size: 12px;
+      color: #9aa7b8;
+      margin-top: 2px;
+    }
+
+    .tt-close-btn {
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #d6dde6;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+
+    .tt-stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+
+    .tt-stat-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .tt-stat-val {
+      font-size: 20px;
+      font-weight: 900;
+      color: #ffb300;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .tt-stat-lbl {
+      font-size: 12px;
+      color: #b8c2cf;
+      margin-top: 3px;
+    }
+
+    .tt-footage-box {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tt-footage-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 700;
+      color: #e6ecf3;
+    }
+
+    .tt-chance-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(0, 242, 234, 0.14);
+      color: #00f2ea;
+      border: 1px solid rgba(0, 242, 234, 0.35);
+    }
+
+    .tt-footage-hint {
+      font-size: 12px;
+      color: #9aa7b8;
+      line-height: 1.4;
+    }
+
+    .tt-post-btn {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 16px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #ffffff;
+      background: linear-gradient(135deg, #ff2d6c 0%, #ff5e3a 100%);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .tt-post-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .tt-result-msg {
+      min-height: 22px;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      color: #00f2ea;
+    }
+
+    /* Вікно "Подорож" */
+    .journey-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 9, 0.76);
+      backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .journey-overlay.open {
+      display: flex;
+    }
+
+    .journey-modal-card {
+      width: 430px;
+      background: #10141c;
+      border: 2px solid rgba(255, 179, 0, 0.4);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mini-train-box {
+      width: 100%;
+      height: 180px;
+      background: #1a2b3a;
+      position: relative;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    #miniTrainCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .journey-modal-body {
+      padding: 22px 24px 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .difficulty-label {
+      font-size: 18px;
+      font-weight: 700;
+      color: #e6ecf3;
+      letter-spacing: 0.5px;
+    }
+
+    .difficulty-label span {
+      color: #34d399;
+      font-weight: 800;
+    }
+
+    .modal-journey-btn {
+      width: 100%;
+      padding: 15px 22px;
+      font-size: 18px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.4px;
+      color: #0b0d10;
+      background: linear-gradient(135deg, #ffc400 0%, #ff9100 100%);
+      border: none;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    /* Екран заїзду */
+    .ride-screen {
+      display: none;
+      width: 100vw;
+      height: 100vh;
+      position: relative;
+      overflow: hidden;
+      background: #152230;
+    }
+
+    .ride-screen.active {
+      display: block;
+    }
+
+    .ride-viewport {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      will-change: transform;
+    }
+
+    #rideCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Накладка потоку вітру поверх сцени під час заїзду */
+    .wind-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 16;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      background:
+        linear-gradient(90deg, rgba(226, 232, 240, 0.14) 0%, rgba(226, 232, 240, 0.02) 45%, rgba(226, 232, 240, 0) 100%),
+        radial-gradient(circle at 50% 50%, transparent 62%, rgba(15, 23, 42, 0.34) 100%);
+    }
+
+    .wind-overlay.active {
+      opacity: 1;
+    }
+
+    .wind-overlay.heavy {
+      background:
+        linear-gradient(90deg, rgba(241, 245, 249, 0.24) 0%, rgba(226, 232, 240, 0.05) 55%, rgba(226, 232, 240, 0) 100%),
+        radial-gradient(circle at 50% 50%, transparent 54%, rgba(15, 23, 42, 0.52) 100%);
+    }
+
+    .speed-hud {
+      position: fixed;
+      top: 22px;
+      left: 28px;
+      z-index: 25;
+      background: rgba(9, 12, 17, 0.84);
+      border: 1.5px solid rgba(255, 179, 0, 0.45);
+      border-radius: 14px;
+      padding: 10px 22px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+    }
+
+    .speed-value {
+      font-size: 32px;
+      font-weight: 900;
+      color: #ffb300;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .speed-unit {
+      font-size: 14px;
+      font-weight: 700;
+      color: #d6dde6;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+    }
+
+    .slip-hud {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(470px, 60vw);
+      z-index: 26;
+      background: rgba(24, 11, 13, 0.92);
+      border: 2px solid rgba(255, 82, 82, 0.72);
+      border-radius: 14px;
+      padding: 10px 16px 12px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.72), 0 0 22px rgba(255, 70, 70, 0.25);
+      backdrop-filter: blur(6px);
+      display: none;
+    }
+
+    .slip-hud.visible {
+      display: block;
+    }
+
+    .slip-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: #ff9e9e;
+      margin-bottom: 7px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .slip-pct {
+      color: #ffc400;
+      font-size: 14px;
+    }
+
+    .slip-track {
+      width: 100%;
+      height: 14px;
+      background: rgba(255, 255, 255, 0.12);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .slip-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #ff3d3d 0%, #ffb300 55%, #34d399 100%);
+      border-radius: 999px;
+      transition: width 0.06s linear;
+    }
+
+    .gopro-toggle-btn {
+      position: fixed;
+      top: 24px;
+      right: 28px;
+      z-index: 25;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 2px solid rgba(255, 179, 0, 0.55);
+      background: rgba(14, 18, 25, 0.88);
+      color: #f5f7fa;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+    }
+
+    .gopro-toggle-btn.visible {
+      display: inline-flex;
+    }
+
+    .gopro-toggle-btn.recording {
+      background: rgba(145, 22, 22, 0.9);
+      border-color: #ff5252;
+      color: #ffffff;
+    }
+
+    .rec-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #9aa5b1;
+    }
+
+    .gopro-toggle-btn.recording .rec-dot {
+      background: #ff4d4d;
+      box-shadow: 0 0 10px #ff4d4d;
+    }
+
+    .key-hint {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      color: #ffb300;
+    }
+
+    .progress-hud {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(640px, 86vw);
+      z-index: 25;
+      background: rgba(9, 12, 17, 0.86);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
+      border-radius: 14px;
+      padding: 12px 18px 14px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+      backdrop-filter: blur(6px);
+    }
+
+    .progress-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 700;
+      color: #d6dde6;
+      margin-bottom: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-top span:last-child {
+      color: #ffb300;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #ff9100 0%, #ffc400 100%);
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    .lens-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 18;
+      display: none;
+      background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(8, 12, 18, 0.45) 100%);
+    }
+
+    .lens-overlay.active {
+      display: block;
+    }
+
+    .lens-overlay svg {
+      width: 100%;
+      height: 100%;
+    }
+
+    .finish-banner {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 7, 10, 0.82);
+      backdrop-filter: blur(5px);
+      z-index: 40;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .finish-banner.visible {
+      display: flex;
+    }
+
+    .finish-card {
+      background: #111620;
+      border: 2px solid rgba(255, 179, 0, 0.5);
+      border-radius: 18px;
+      padding: 28px 34px;
+      text-align: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .finish-card.gameover {
+      border-color: rgba(255, 72, 72, 0.72);
+    }
+
+    .finish-title {
+      font-size: 26px;
+      font-weight: 900;
+      color: #ffb300;
+      text-transform: uppercase;
+    }
+
+    .finish-card.gameover .finish-title {
+      color: #ff5252;
+    }
+
+    .finish-text {
+      font-size: 15px;
+      color: #d6dde6;
+      line-height: 1.4;
+    }
+
+    .action-btn {
+      margin-top: 6px;
+      padding: 12px 24px;
+      font-size: 15px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 1.1px;
+      color: #0b0d10;
+      background: linear-gradient(135deg, #ffc400 0%, #ff9100 100%);
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <!-- ЕКРАН МЕНЮ ТА ПОТЯГА -->
+  <div class="menu-screen" id="menuScreen">
+    <aside class="menu-panel">
+      <div class="title-block">
+        <h1 class="game-title">Мопс <span>Зацепер</span></h1>
+      </div>
+
+      <div class="menu-controls">
+        <button class="play-btn" id="playBtn" type="button">Грати</button>
+        <div class="status-note" id="statusNote">Натисни «Грати», щоб відкрити інвентар та вийти на дах потяга.</div>
+      </div>
+    </aside>
+
+    <main class="scene-panel">
+      <canvas id="trainCanvas"></canvas>
+    </main>
+  </div>
+
+  <!-- ЕКРАН ІНВЕНТАРЮ -->
+  <section class="inventory-screen" id="inventoryScreen" aria-label="Інвентар">
+    <div class="inv-top-bar">
+      <div class="inv-heading">Інвентар</div>
+    </div>
+
+    <div class="money-hud" id="moneyHud">
+      <span class="money-tag">Гроші з відео</span>
+      <span class="money-amount" id="moneyBalanceVal">$25</span>
+    </div>
+
+    <div class="camera-stage" id="cameraStage">
+      <div class="left-character-zone">
+        <div class="pug-stand">
+          <svg class="pug-svg" viewBox="0 0 160 320" xmlns="http://www.w3.org/2000/svg">
+            <path d="M52 36 C30 32, 22 52, 34 70 C40 78, 52 70, 56 56 Z" fill="#211a16" />
+            <path d="M50 42 C37 41, 33 53, 40 64" fill="none" stroke="#3b2f28" stroke-width="2" />
+            <path d="M108 36 C130 32, 138 52, 126 70 C120 78, 108 70, 104 56 Z" fill="#211a16" />
+            <path d="M110 42 C123 41, 127 53, 120 64" fill="none" stroke="#3b2f28" stroke-width="2" />
+
+            <!-- Тулуб та лапи мопса -->
+            <ellipse cx="80" cy="175" rx="34" ry="52" fill="#d8b484" />
+            <ellipse cx="80" cy="182" rx="22" ry="36" fill="#edd3ad" />
+            <path d="M52 145 C32 162, 28 192, 38 214 C44 224, 54 216, 56 196 Z" fill="#d8b484" />
+            <path d="M108 145 C128 162, 132 192, 122 214 C116 224, 106 216, 104 196 Z" fill="#d8b484" />
+
+            <!-- Рукавички -->
+            <g class="pug-gloves" id="pugGloves">
+              <ellipse cx="38" cy="212" rx="11" ry="13" fill="#ff9100" stroke="#7c3f00" stroke-width="2" />
+              <ellipse cx="122" cy="212" rx="11" ry="13" fill="#ff9100" stroke="#7c3f00" stroke-width="2" />
+            </g>
+
+            <!-- Ноги -->
+            <rect x="54" y="220" width="18" height="48" rx="8" fill="#c8a06e" />
+            <rect x="88" y="220" width="18" height="48" rx="8" fill="#c8a06e" />
+            <ellipse cx="62" cy="270" rx="13" ry="8" fill="#241c17" />
+            <ellipse cx="98" cy="270" rx="13" ry="8" fill="#241c17" />
+
+            <!-- Голова та мордочка -->
+            <circle cx="80" cy="78" r="34" fill="#d8b484" />
+            <path d="M56 54 Q80 62 104 54" fill="none" stroke="#a68152" stroke-width="2.5" />
+            <ellipse cx="80" cy="86" rx="20" ry="15" fill="#231b17" />
+            <circle cx="67" cy="74" r="7.5" fill="#141110" />
+            <circle cx="93" cy="74" r="7.5" fill="#141110" />
+            <circle cx="65" cy="72" r="2.5" fill="#ffffff" />
+            <circle cx="91" cy="72" r="2.5" fill="#ffffff" />
+            <ellipse cx="80" cy="84" rx="7" ry="4.5" fill="#0d0b0a" />
+            <path d="M74 93 Q80 99 86 93" fill="none" stroke="#e58c9b" stroke-width="2.5" stroke-linecap="round" />
+
+            <!-- Розбита GoPro на петельках-ремінцях на голові -->
+            <g class="head-gopro" id="headGopro">
+              <path d="M46 66 Q80 54 114 66" fill="none" stroke="#1e242d" stroke-width="5" stroke-linecap="round" />
+              <path d="M47 68 Q43 96 63 110 Q80 116 97 110 Q117 96 113 68" fill="none" stroke="#252c37" stroke-width="3.2" />
+              <rect x="59" y="42" width="6" height="12" rx="2" fill="#475569" />
+              <rect x="95" y="42" width="6" height="12" rx="2" fill="#475569" />
+              <rect x="67" y="34" width="26" height="18" rx="4" fill="#181d26" stroke="#64748b" stroke-width="1.8" />
+              <path d="M84 35 L80 42 L85 46 L81 51" fill="none" stroke="#94a3b8" stroke-width="1.2" />
+              <circle cx="75" cy="43" r="5.2" fill="#0b0e14" stroke="#64748b" stroke-width="1.4" />
+              <circle cx="75" cy="43" r="2.5" fill="#38bdf8" />
+              <path d="M72 40 L78 46 M76 39 L74 45" stroke="#e2e8f0" stroke-width="0.9" />
+              <circle cx="88" cy="39" r="1.8" fill="#ef4444" />
+            </g>
+          </svg>
+        </div>
+
+        <div class="zone-caption">Обладнання мопса (4)</div>
+        <div class="small-slots-row" id="smallSlotsRow"></div>
+      </div>
+
+      <div class="center-grid-zone">
+        <div class="zone-caption">Інвентар (6)</div>
+        <div class="center-slots-grid" id="centerSlotsGrid"></div>
+      </div>
+
+      <div class="right-journey-zone">
+        <button class="shop-side-btn" id="shopSideBtn" type="button">Магазин</button>
+        <button class="tiktok-side-btn" id="tiktokSideBtn" type="button">
+          <span class="tiktok-badge-dot"></span>
+          TikTok
+        </button>
+        <button class="journey-side-btn" id="journeySideBtn" type="button">Подорож</button>
+      </div>
+    </div>
+
+    <div class="item-tooltip" id="itemTooltip">
+      <div class="tooltip-title" id="tooltipTitle"></div>
+      <div class="tooltip-desc" id="tooltipDesc"></div>
+      <div class="tooltip-action-hint" id="tooltipActionHint"></div>
+    </div>
+  </section>
+
+  <!-- МАГАЗИН + СВИНКА ХРЯК -->
+  <div class="shop-overlay" id="shopOverlay">
+    <div class="shop-card">
+      <div class="shop-top-header">
+        <div class="shop-title">Магазин Хряка</div>
+        <div class="shop-right-meta">
+          <div class="shop-money-pill" id="shopMoneyVal">$25</div>
+          <button class="shop-close-btn" id="closeShopBtn" type="button">Закрити</button>
+        </div>
+      </div>
+
+      <div class="shop-tabs">
+        <button class="shop-tab-btn active" data-tab="gear" type="button">Спорядження</button>
+        <button class="shop-tab-btn" data-tab="boosts" type="button">Підсилення</button>
+      </div>
+
+      <div class="shop-items-list" id="shopItemsList"></div>
+
+      <div class="khryak-zone">
+        <div class="khryak-avatar-wrap">
+          <svg width="64" height="64" viewBox="0 0 80 80" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="18,28 12,10 30,20" fill="#f48fb1" stroke="#ad1457" stroke-width="2" />
+            <polygon points="62,28 68,10 50,20" fill="#f48fb1" stroke="#ad1457" stroke-width="2" />
+            <circle cx="40" cy="44" r="24" fill="#ff9eb5" stroke="#ad1457" stroke-width="2" />
+            <circle cx="31" cy="38" r="3.5" fill="#1a1216" />
+            <circle cx="49" cy="38" r="3.5" fill="#1a1216" />
+            <ellipse cx="40" cy="49" rx="11" ry="8" fill="#ff7597" stroke="#ad1457" stroke-width="1.8" />
+            <circle cx="36.5" cy="49" r="2.2" fill="#7c1d3b" />
+            <circle cx="43.5" cy="49" r="2.2" fill="#7c1d3b" />
+          </svg>
+          <span class="khryak-name-tag">Хряк</span>
+        </div>
+        <div class="khryak-speech-bubble" id="khryakSpeech">
+          Хрю! Потяг розганяється до 50 км/год, і там шкала стартує з 50% — тапай Пробіл, щоб не впасти!
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНЕ ВІКНО TIKTOK -->
+  <div class="tiktok-overlay" id="tiktokOverlay">
+    <div class="tiktok-card">
+      <div class="tt-header">
+        <div class="tt-account">
+          <div class="tt-avatar">MZ</div>
+          <div>
+            <div class="tt-handle">@mops_zaceper</div>
+            <div class="tt-sub">Канал заїздів на даху потягів</div>
+          </div>
+        </div>
+        <button class="tt-close-btn" id="closeTiktokBtn" type="button">Закрити</button>
+      </div>
+
+      <div class="tt-stats-row">
+        <div class="tt-stat-box">
+          <div class="tt-stat-val" id="ttFollowersVal">1.2K</div>
+          <div class="tt-stat-lbl">Підписники</div>
+        </div>
+        <div class="tt-stat-box">
+          <div class="tt-stat-val" id="ttClipsVal">0</div>
+          <div class="tt-stat-lbl">Кліпів знято</div>
+        </div>
+        <div class="tt-stat-box">
+          <div class="tt-stat-val" id="ttViralVal">0</div>
+          <div class="tt-stat-lbl">Зальотів</div>
+        </div>
+      </div>
+
+      <div class="tt-footage-box">
+        <div class="tt-footage-top">
+          <span id="ttFootageStatus">Немає нового запису з GoPro</span>
+          <span class="tt-chance-pill" id="ttChancePill">Шанс: 55%</span>
+        </div>
+        <div class="tt-footage-hint">
+          Перемісти розбиту GoPro з інвентарю в обладнання мопса, увімкни запис (<b>G</b>) під час поїздки та протримайся всі 90 секунд.
+        </div>
+      </div>
+
+      <button class="tt-post-btn" id="ttPostBtn" type="button" disabled>Опублікувати відео</button>
+      <div class="tt-result-msg" id="ttResultMsg"></div>
+    </div>
+  </div>
+
+  <!-- ВІКНО "ПОДОРОЖ" -->
+  <div class="journey-overlay" id="journeyOverlay">
+    <div class="journey-modal-card">
+      <div class="mini-train-box">
+        <canvas id="miniTrainCanvas"></canvas>
+      </div>
+      <div class="journey-modal-body">
+        <div class="difficulty-label">Складність: <span>Навчальна</span></div>
+        <button class="modal-journey-btn" id="startRideBtn" type="button">У дорогу</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ЕКРАН ЗАЇЗДУ -->
+  <section class="ride-screen" id="rideScreen" aria-label="Заїзд на даху потяга">
+    <div class="wind-overlay" id="windOverlay"></div>
+
+    <div class="speed-hud">
+      <span class="speed-value" id="speedValue">0</span>
+      <span class="speed-unit">км/год</span>
+    </div>
+
+    <div class="slip-hud" id="slipHud">
+      <div class="slip-top">
+        <span id="slipLabelText">Тапай ПРОБІЛ (+10%) · Спад: -20%/с</span>
+        <span class="slip-pct" id="slipPct">50%</span>
+      </div>
+      <div class="slip-track">
+        <div class="slip-fill" id="slipFill"></div>
+      </div>
+    </div>
+
+    <button class="gopro-toggle-btn" id="goproToggleBtn" type="button">
+      <span class="rec-dot"></span>
+      <span id="goproBtnText">Запис GoPro</span>
+      <span class="key-hint">G</span>
+    </button>
+
+    <div class="lens-overlay" id="lensOverlay">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+        <rect x="4" y="4" width="92" height="92" rx="4" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="0.4" />
+        <path d="M12 10 L34 38 L25 58 M34 38 L52 44 L68 24 M78 88 L56 60 L64 42" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="0.35" />
+      </svg>
+    </div>
+
+    <div class="ride-viewport" id="rideViewport">
+      <canvas id="rideCanvas"></canvas>
+    </div>
+
+    <div class="progress-hud">
+      <div class="progress-top">
+        <span id="rideTimerText">Час у дорозі: 0 / 90 с</span>
+        <span id="progressText">0%</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="finish-banner" id="finishBanner">
+      <div class="finish-card" id="finishCard">
+        <div class="finish-title" id="finishTitle">Маршрут пройдено!</div>
+        <div class="finish-text" id="finishText">Мопс успішно доїхав до наступної станції.</div>
+        <button class="action-btn" id="finishActionBtn" type="button">До меню</button>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const TOTAL_RIDE_DURATION = 90;
+    const ACCEL_DURATION = 10;
+    const MAX_SPEED_KMH = 50;
+    const INITIAL_GRIP_PCT = 50;
+
+    // 6 клітинок інвентарю (зберігаються речі, коли не вдягнені) та 4 клітинки обладнання мопса
+    const state = {
+      screen: "menu",
+      money: 25,
+      followers: 1200,
+      clipsRecorded: 0,
+      viralCount: 0,
+      hasRecordedFootage: false,
+      goproRecording: false,
+      inventorySlots: ["gopro", null, null, null, null, null],
+      equipmentSlots: [null, null, null, null],
+      owned: {
+        gopro: true,
+        gloves: false,
+        grip_boost: 0
+      },
+      equipped: {
+        head: false,
+        gloves: false
+      },
+      ride: {
+        active: false,
+        elapsed: 0,
+        slipElapsed: 0,
+        speed: 0,
+        grip: INITIAL_GRIP_PCT,
+        slipActive: false,
+        lastOutcome: "win"
+      }
+    };
+
+    // ==================== ЗВУКОВИЙ РУШІЙ ПОТЯГА (КОЛІСНА ПАРА + ДИЗЕЛЬ + ВІТЕР) ====================
+    class TrainAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.masterGain = null;
+        this.windGain = null;
+        this.windFilter = null;
+        this.engineGain = null;
+        this.engineSubGain = null;
+        this.engineOsc = null;
+        this.engineSubOsc = null;
+        this.clackTimer = 0;
+        this.running = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+
+          this.masterGain = this.ctx.createGain();
+          this.masterGain.gain.value = 0.0;
+          this.masterGain.connect(this.ctx.destination);
+
+          // Шум вітру
+          const bufferSize = this.ctx.sampleRate * 2;
+          const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+
+          const whiteNoise = this.ctx.createBufferSource();
+          whiteNoise.buffer = noiseBuffer;
+          whiteNoise.loop = true;
+
+          this.windFilter = this.ctx.createBiquadFilter();
+          this.windFilter.type = "bandpass";
+          this.windFilter.frequency.value = 260;
+          this.windFilter.Q.value = 0.85;
+
+          this.windGain = this.ctx.createGain();
+          this.windGain.gain.value = 0.02;
+
+          whiteNoise.connect(this.windFilter);
+          this.windFilter.connect(this.windGain);
+          this.windGain.connect(this.masterGain);
+          whiteNoise.start();
+
+          // Гул двигуна потяга (основний + низький саб-тон)
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineOsc.type = "sawtooth";
+          this.engineOsc.frequency.value = 42;
+
+          const engineFilter = this.ctx.createBiquadFilter();
+          engineFilter.type = "lowpass";
+          engineFilter.frequency.value = 145;
+
+          this.engineGain = this.ctx.createGain();
+          this.engineGain.gain.value = 0.0;
+
+          this.engineOsc.connect(engineFilter);
+          engineFilter.connect(this.engineGain);
+          this.engineGain.connect(this.masterGain);
+          this.engineOsc.start();
+
+          this.engineSubOsc = this.ctx.createOscillator();
+          this.engineSubOsc.type = "sine";
+          this.engineSubOsc.frequency.value = 24;
+
+          this.engineSubGain = this.ctx.createGain();
+          this.engineSubGain.gain.value = 0.0;
+
+          this.engineSubOsc.connect(this.engineSubGain);
+          this.engineSubGain.connect(this.masterGain);
+          this.engineSubOsc.start();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      unlockAmbient() {
+        if (!this.ctx) {
+          this.init();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      start() {
+        this.init();
+        this.running = true;
+        this.clackTimer = 0;
+        this.masterGain.gain.setTargetAtTime(0.75, this.ctx.currentTime, 0.2);
+      }
+
+      stop() {
+        this.running = false;
+        if (this.ctx && this.masterGain) {
+          this.masterGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.2);
+        }
+      }
+
+      // Перестук коліс по стиках рейок (ту-дух · ту-дух)
+      triggerRailClack(intensity) {
+        if (!this.ctx || !this.masterGain) return;
+        const now = this.ctx.currentTime;
+        [0, 0.12].forEach((offset, idx) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = idx === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(idx === 0 ? 128 : 96, now + offset);
+          osc.frequency.exponentialRampToValueAtTime(34, now + offset + 0.095);
+
+          gain.gain.setValueAtTime(0.32 * intensity, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.105);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.11);
+        });
+      }
+
+      update(dt, speedKmh, slipActive) {
+        if (!this.ctx) return;
+        const isMoving = speedKmh > 1.5;
+        const activeEngine = this.running || isMoving;
+        if (!activeEngine) return;
+
+        if (this.masterGain && !this.running && isMoving) {
+          this.masterGain.gain.setTargetAtTime(0.45, this.ctx.currentTime, 0.25);
+        }
+
+        const norm = Math.min(1, Math.max(0, speedKmh / MAX_SPEED_KMH));
+        const windBoost = slipActive ? 1.35 : 1.0;
+
+        this.windFilter.frequency.setTargetAtTime(180 + norm * 650 * windBoost, this.ctx.currentTime, 0.1);
+        this.windGain.gain.setTargetAtTime(Math.min(0.42, (0.02 + norm * 0.28) * windBoost), this.ctx.currentTime, 0.1);
+
+        const moveFactor = isMoving ? (0.35 + norm * 0.65) : 0.0;
+        this.engineOsc.frequency.setTargetAtTime(36 + norm * 32, this.ctx.currentTime, 0.12);
+        this.engineGain.gain.setTargetAtTime(0.22 * moveFactor, this.ctx.currentTime, 0.12);
+
+        this.engineSubOsc.frequency.setTargetAtTime(22 + norm * 16, this.ctx.currentTime, 0.12);
+        this.engineSubGain.gain.setTargetAtTime(0.26 * moveFactor, this.ctx.currentTime, 0.12);
+
+        if (isMoving) {
+          const interval = Math.max(0.24, 1.15 - norm * 0.82);
+          this.clackTimer += dt;
+          if (this.clackTimer >= interval) {
+            this.clackTimer = 0;
+            this.triggerRailClack(0.45 + norm * 0.65);
+          }
+        }
+      }
+    }
+
+    const trainAudio = new TrainAudioEngine();
+
+    // ==================== ПРЕДМЕТИ ТА ПЕРЕМІЩЕННЯ МІЖ ІНВЕНТАРЕМ І ОБЛАДНАННЯМ ====================
+    const itemsCatalog = {
+      gopro: {
+        id: "gopro",
+        title: "Розбита GoPro",
+        desc: "Стара екшн-камера з тріснутою лінзою. Після надягання переміщується у клітинку обладнання мопса. Натисни G у дорозі для запису.",
+        slotType: "head",
+        iconHtml: `
+          <svg class="gopro-icon-broken" viewBox="0 0 80 68" xmlns="http://www.w3.org/2000/svg">
+            <path d="M18 24 C6 20, 6 48, 18 44" fill="none" stroke="#475569" stroke-width="3.2" stroke-linecap="round" />
+            <path d="M62 24 C74 20, 74 48, 62 44" fill="none" stroke="#475569" stroke-width="3.2" stroke-linecap="round" />
+            <rect x="17" y="14" width="46" height="38" rx="8" fill="#1e2530" stroke="#94a3b8" stroke-width="2.5" />
+            <path d="M51 15 L45 27 L52 34 L47 49" fill="none" stroke="#cbd5e1" stroke-width="1.8" />
+            <circle cx="35" cy="33" r="11" fill="#0f172a" stroke="#64748b" stroke-width="2.2" />
+            <circle cx="35" cy="33" r="5" fill="#38bdf8" />
+            <path d="M29 27 L41 39 M38 25 L32 40" stroke="#f8fafc" stroke-width="1.5" />
+            <circle cx="54" cy="22" r="3" fill="#ef4444" />
+          </svg>`
+      },
+      gloves: {
+        id: "gloves",
+        title: "Чіпкі рукавички",
+        desc: "Покращують хват лап на даху вагона: спад шкали утримання повільніший на 25%.",
+        slotType: "gloves",
+        iconHtml: `
+          <svg class="glove-icon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+            <rect x="12" y="16" width="24" height="22" rx="7" fill="#ff9100" stroke="#7c3f00" stroke-width="2.5" />
+            <rect x="14" y="9" width="6" height="12" rx="3" fill="#ffb300" stroke="#7c3f00" stroke-width="2" />
+            <rect x="22" y="8" width="6" height="13" rx="3" fill="#ffb300" stroke="#7c3f00" stroke-width="2" />
+          </svg>`
+      }
+    };
+
+    function moveItemToEquipment(invIndex) {
+      const itemId = state.inventorySlots[invIndex];
+      if (!itemId) return;
+      const freeEqIndex = state.equipmentSlots.findIndex((s) => s === null);
+      if (freeEqIndex === -1) return;
+
+      state.inventorySlots[invIndex] = null;
+      state.equipmentSlots[freeEqIndex] = itemId;
+
+      if (itemId === "gopro") state.equipped.head = true;
+      if (itemId === "gloves") state.equipped.gloves = true;
+      renderSlots();
+    }
+
+    function moveItemToInventory(eqIndex) {
+      const itemId = state.equipmentSlots[eqIndex];
+      if (!itemId) return;
+      const freeInvIndex = state.inventorySlots.findIndex((s) => s === null);
+      if (freeInvIndex === -1) return;
+
+      state.equipmentSlots[eqIndex] = null;
+      state.inventorySlots[freeInvIndex] = itemId;
+
+      if (itemId === "gopro") {
+        state.equipped.head = false;
+        state.goproRecording = false;
+      }
+      if (itemId === "gloves") {
+        state.equipped.gloves = false;
+      }
+      renderSlots();
+    }
+
+    const shopData = {
+      gear: [
+        {
+          id: "gloves",
+          name: "Чіпкі рукавички",
+          price: 20,
+          desc: "Міцні накладки на лапи: зменшують швидкість падіння шкали на 25%.",
+          ownedCheck: () => state.owned.gloves,
+          buy: () => {
+            state.owned.gloves = true;
+            const freeInv = state.inventorySlots.findIndex((s) => s === null);
+            if (freeInv !== -1) state.inventorySlots[freeInv] = "gloves";
+          }
+        }
+      ],
+      boosts: [
+        {
+          id: "grip_boost",
+          name: "Антиковзний спрей",
+          price: 15,
+          desc: "Додаткове підсилення на наступний заїзд.",
+          ownedCheck: () => false,
+          buy: () => {
+            state.owned.grip_boost += 1;
+          }
+        }
+      ]
+    };
+
+    // DOM елементи
+    const menuScreen = document.getElementById("menuScreen");
+    const inventoryScreen = document.getElementById("inventoryScreen");
+    const rideScreen = document.getElementById("rideScreen");
+    const rideViewport = document.getElementById("rideViewport");
+    const windOverlay = document.getElementById("windOverlay");
+    const playBtn = document.getElementById("playBtn");
+    const moneyBalanceVal = document.getElementById("moneyBalanceVal");
+    const shopMoneyVal = document.getElementById("shopMoneyVal");
+    const headGopro = document.getElementById("headGopro");
+    const pugGloves = document.getElementById("pugGloves");
+    const centerSlotsGrid = document.getElementById("centerSlotsGrid");
+    const smallSlotsRow = document.getElementById("smallSlotsRow");
+    const itemTooltip = document.getElementById("itemTooltip");
+    const tooltipTitle = document.getElementById("tooltipTitle");
+    const tooltipDesc = document.getElementById("tooltipDesc");
+    const tooltipActionHint = document.getElementById("tooltipActionHint");
+
+    const shopSideBtn = document.getElementById("shopSideBtn");
+    const shopOverlay = document.getElementById("shopOverlay");
+    const closeShopBtn = document.getElementById("closeShopBtn");
+    const shopItemsList = document.getElementById("shopItemsList");
+    const khryakSpeech = document.getElementById("khryakSpeech");
+
+    const tiktokSideBtn = document.getElementById("tiktokSideBtn");
+    const tiktokOverlay = document.getElementById("tiktokOverlay");
+    const closeTiktokBtn = document.getElementById("closeTiktokBtn");
+    const ttPostBtn = document.getElementById("ttPostBtn");
+    const ttResultMsg = document.getElementById("ttResultMsg");
+
+    const journeySideBtn = document.getElementById("journeySideBtn");
+    const journeyOverlay = document.getElementById("journeyOverlay");
+    const startRideBtn = document.getElementById("startRideBtn");
+
+    const goproToggleBtn = document.getElementById("goproToggleBtn");
+    const goproBtnText = document.getElementById("goproBtnText");
+    const lensOverlay = document.getElementById("lensOverlay");
+    const speedValue = document.getElementById("speedValue");
+    const slipHud = document.getElementById("slipHud");
+    const slipLabelText = document.getElementById("slipLabelText");
+    const slipPct = document.getElementById("slipPct");
+    const slipFill = document.getElementById("slipFill");
+    const rideTimerText = document.getElementById("rideTimerText");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+    const finishBanner = document.getElementById("finishBanner");
+    const finishCard = document.getElementById("finishCard");
+    const finishTitle = document.getElementById("finishTitle");
+    const finishText = document.getElementById("finishText");
+    const finishActionBtn = document.getElementById("finishActionBtn");
+
+    window.addEventListener("pointerdown", () => {
+      trainAudio.unlockAmbient();
+    }, { once: false });
+
+    function formatMoney(val) {
+      return "$" + Math.floor(val);
+    }
+
+    function formatFollowers(n) {
+      return n >= 1000 ? (n / 1000).toFixed(1).replace(/\.0$/, "") + "K" : String(n);
+    }
+
+    function positionTooltip(clientX, clientY) {
+      const x = Math.min(window.innerWidth - 296, Math.max(16, clientX + 16));
+      const y = Math.min(window.innerHeight - 165, Math.max(16, clientY - 12));
+      itemTooltip.style.left = x + "px";
+      itemTooltip.style.top = y + "px";
+    }
+
+    function showHoverTooltip(event, item, isEquippedSlot) {
+      tooltipTitle.textContent = item.title;
+      tooltipDesc.textContent = item.desc;
+      tooltipActionHint.textContent = isEquippedSlot
+        ? "В обладнанні мопса · Натисни, щоб зняти в інвентар"
+        : "В інвентарі · Натисни, щоб перемістити в обладнання мопса";
+      positionTooltip(event.clientX, event.clientY);
+      itemTooltip.classList.add("visible");
+    }
+
+    function hideHoverTooltip() {
+      itemTooltip.classList.remove("visible");
+    }
+
+    function bindSlotInteractions(el, itemId, isEquippedSlot, onClickHandler) {
+      const item = itemsCatalog[itemId];
+      if (!item) return;
+
+      el.addEventListener("mouseenter", (e) => showHoverTooltip(e, item, isEquippedSlot));
+      el.addEventListener("mousemove", (e) => {
+        if (itemTooltip.classList.contains("visible")) {
+          positionTooltip(e.clientX, e.clientY);
+        }
+      });
+      el.addEventListener("mouseleave", hideHoverTooltip);
+      el.addEventListener("click", (e) => {
+        e.stopPropagation();
+        hideHoverTooltip();
+        onClickHandler();
+      });
+    }
+
+    function renderSlots() {
+      hideHoverTooltip();
+
+      // 6 великих клітинок інвентарю
+      centerSlotsGrid.innerHTML = "";
+      for (let i = 0; i < 6; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot-medium";
+        const itemId = state.inventorySlots[i];
+        if (itemId && itemsCatalog[itemId]) {
+          slot.innerHTML = itemsCatalog[itemId].iconHtml;
+          bindSlotInteractions(slot, itemId, false, () => moveItemToEquipment(i));
+        }
+        centerSlotsGrid.appendChild(slot);
+      }
+
+      // 4 маленькі клітинки обладнання мопса
+      smallSlotsRow.innerHTML = "";
+      for (let i = 0; i < 4; i++) {
+        const slot = document.createElement("div");
+        slot.className = "slot-small";
+        const itemId = state.equipmentSlots[i];
+        if (itemId && itemsCatalog[itemId]) {
+          slot.classList.add("equipped-slot");
+          slot.innerHTML = itemsCatalog[itemId].iconHtml;
+          bindSlotInteractions(slot, itemId, true, () => moveItemToInventory(i));
+        }
+        smallSlotsRow.appendChild(slot);
+      }
+
+      syncInventoryVisuals();
+    }
+
+    function syncInventoryVisuals() {
+      moneyBalanceVal.textContent = formatMoney(state.money);
+      shopMoneyVal.textContent = formatMoney(state.money);
+      headGopro.classList.toggle("equipped", state.equipped.head);
+      pugGloves.classList.toggle("equipped", state.equipped.gloves);
+    }
+
+    playBtn.addEventListener("click", () => {
+      trainAudio.unlockAmbient();
+      menuScreen.classList.add("hidden");
+      inventoryScreen.classList.add("active");
+      state.screen = "inventory";
+      renderSlots();
+    });
+
+    // Магазин
+    let activeShopTab = "gear";
+    function renderShopItems() {
+      shopItemsList.innerHTML = "";
+      const list = shopData[activeShopTab] || [];
+      list.forEach((entry) => {
+        const alreadyOwned = entry.ownedCheck();
+        const canAfford = state.money >= entry.price;
+        const row = document.createElement("div");
+        row.className = "shop-item-row";
+        row.innerHTML = `
+          <div class="shop-item-info">
+            <div class="shop-item-name">${entry.name}</div>
+            <div class="shop-item-desc">${entry.desc}</div>
+          </div>
+          <button class="shop-buy-btn" type="button" ${alreadyOwned || !canAfford ? "disabled" : ""}>
+            ${alreadyOwned ? "Куплено" : "Купити · $" + entry.price}
+          </button>
+        `;
+        const btn = row.querySelector("button");
+        btn.addEventListener("click", () => {
+          if (state.money < entry.price || alreadyOwned) return;
+          state.money -= entry.price;
+          entry.buy();
+          khryakSpeech.textContent = `Хрю-хрю! Чудовий вибір — «${entry.name}» тепер у тебе!`;
+          renderSlots();
+          renderShopItems();
+        });
+        shopItemsList.appendChild(row);
+      });
+    }
+
+    document.querySelectorAll(".shop-tab-btn").forEach((tabBtn) => {
+      tabBtn.addEventListener("click", () => {
+        document.querySelectorAll(".shop-tab-btn").forEach((b) => b.classList.remove("active"));
+        tabBtn.classList.add("active");
+        activeShopTab = tabBtn.dataset.tab;
+        renderShopItems();
+      });
+    });
+
+    shopSideBtn.addEventListener("click", () => {
+      hideHoverTooltip();
+      khryakSpeech.textContent = "Хрю! Що візьмемо для зацепу цього разу?";
+      renderShopItems();
+      shopOverlay.classList.add("open");
+    });
+
+    closeShopBtn.addEventListener("click", () => shopOverlay.classList.remove("open"));
+
+    // TikTok
+    function syncTiktokUI() {
+      document.getElementById("ttFollowersVal").textContent = formatFollowers(state.followers);
+      document.getElementById("ttClipsVal").textContent = String(state.clipsRecorded);
+      document.getElementById("ttViralVal").textContent = String(state.viralCount);
+      const statusEl = document.getElementById("ttFootageStatus");
+      if (state.hasRecordedFootage) {
+        statusEl.textContent = "Готовий запис із GoPro з останнього заїзду";
+        ttPostBtn.disabled = false;
+      } else {
+        statusEl.textContent = "Немає нового запису з GoPro";
+        ttPostBtn.disabled = true;
+      }
+    }
+
+    tiktokSideBtn.addEventListener("click", () => {
+      hideHoverTooltip();
+      ttResultMsg.textContent = "";
+      syncTiktokUI();
+      tiktokOverlay.classList.add("open");
+    });
+
+    closeTiktokBtn.addEventListener("click", () => tiktokOverlay.classList.remove("open"));
+
+    ttPostBtn.addEventListener("click", () => {
+      if (!state.hasRecordedFootage) return;
+      state.hasRecordedFootage = false;
+      const viral = Math.random() < 0.55;
+      const reward = viral ? 35 : 15;
+      const gainedSubs = viral ? 450 : 120;
+      state.money += reward;
+      state.followers += gainedSubs;
+      if (viral) state.viralCount += 1;
+      ttResultMsg.textContent = viral
+        ? `Відео залетіло в рекомендації! +${gainedSubs} підписників і +$${reward}!`
+        : `Відео опубліковано! +${gainedSubs} підписників і +$${reward}.`;
+      syncInventoryVisuals();
+      syncTiktokUI();
+    });
+
+    // Подорож та запуск заїзду
+    journeySideBtn.addEventListener("click", () => {
+      hideHoverTooltip();
+      journeyOverlay.classList.add("open");
+    });
+
+    function startRideSession() {
+      journeyOverlay.classList.remove("open");
+      inventoryScreen.classList.remove("active");
+      inventoryScreen.classList.add("hidden");
+      rideScreen.classList.add("active");
+      finishBanner.classList.remove("visible");
+
+      state.screen = "ride";
+      state.ride.active = true;
+      state.ride.elapsed = 0;
+      state.ride.slipElapsed = 0;
+      state.ride.speed = 0;
+      state.ride.grip = INITIAL_GRIP_PCT;
+      state.ride.slipActive = false;
+      state.goproRecording = false;
+
+      speedValue.textContent = "0";
+      slipHud.classList.remove("visible");
+      windOverlay.classList.remove("active", "heavy");
+      rideViewport.style.transform = "translate3d(0, 0, 0)";
+      slipPct.textContent = INITIAL_GRIP_PCT + "%";
+      slipFill.style.width = INITIAL_GRIP_PCT + "%";
+      rideTimerText.textContent = "Час у дорозі: 0 / 90 с";
+      progressText.textContent = "0%";
+      progressFill.style.width = "0%";
+
+      goproToggleBtn.classList.toggle("visible", state.equipped.head);
+      goproToggleBtn.classList.remove("recording");
+      goproBtnText.textContent = "Запис GoPro";
+      lensOverlay.classList.remove("active");
+
+      trainAudio.start();
+    }
+
+    startRideBtn.addEventListener("click", startRideSession);
+
+    function toggleGoproRecording() {
+      if (!state.equipped.head || !state.ride.active) return;
+      state.goproRecording = !state.goproRecording;
+      goproToggleBtn.classList.toggle("recording", state.goproRecording);
+      goproBtnText.textContent = state.goproRecording ? "Йде запис" : "Запис GoPro";
+      lensOverlay.classList.toggle("active", state.goproRecording);
+    }
+
+    goproToggleBtn.addEventListener("click", toggleGoproRecording);
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "KeyG") {
+        toggleGoproRecording();
+      }
+      if (e.code === "Space") {
+        if (state.screen === "ride" && state.ride.active && state.ride.slipActive) {
+          e.preventDefault();
+          if (!e.repeat) {
+            state.ride.grip = Math.min(100, state.ride.grip + 10);
+          }
+        }
+      }
+    });
+
+    function returnToMainMenu() {
+      finishBanner.classList.remove("visible");
+      rideScreen.classList.remove("active");
+      inventoryScreen.classList.remove("active", "hidden");
+      rideViewport.style.transform = "translate3d(0, 0, 0)";
+      windOverlay.classList.remove("active", "heavy");
+      menuScreen.classList.remove("hidden");
+      state.screen = "menu";
+    }
+
+    function endRide(success) {
+      state.ride.active = false;
+      state.ride.slipActive = false;
+      state.ride.lastOutcome = success ? "win" : "fall";
+      trainAudio.stop();
+      slipHud.classList.remove("visible");
+      windOverlay.classList.remove("active", "heavy");
+      rideViewport.style.transform = "translate3d(0, 0, 0)";
+      goproToggleBtn.classList.remove("visible", "recording");
+      lensOverlay.classList.remove("active");
+
+      if (success && state.goproRecording) {
+        state.hasRecordedFootage = true;
+        state.clipsRecorded += 1;
+      }
+      state.goproRecording = false;
+      state.owned.grip_boost = 0;
+
+      finishCard.classList.toggle("gameover", !success);
+      if (success) {
+        finishTitle.textContent = "Станція досягнута!";
+        finishText.textContent = state.hasRecordedFootage
+          ? "Мопс протримався всі 90 секунд і зняв круте відео для TikTok!"
+          : "Мопс успішно протримався на даху потяга всі 90 секунд.";
+        finishActionBtn.textContent = "До інвентарю";
+      } else {
+        finishTitle.textContent = "Пес впав з даху!";
+        finishText.textContent = "Шкала впала нижче нуля! Повертаємось на головне меню — гра почнеться спочатку.";
+        finishActionBtn.textContent = "У меню";
+      }
+      finishBanner.classList.add("visible");
+    }
+
+    finishActionBtn.addEventListener("click", () => {
+      if (state.ride.lastOutcome === "fall") {
+        returnToMainMenu();
+      } else {
+        finishBanner.classList.remove("visible");
+        rideScreen.classList.remove("active");
+        inventoryScreen.classList.remove("hidden");
+        inventoryScreen.classList.add("active");
+        state.screen = "inventory";
+        syncInventoryVisuals();
+      }
+    });
+
+    // ==================== ДЕТАЛІЗОВАНИЙ РЕНДЕР ПОТЯГА (ТЕПЛОВОЗ + БАГАТО ВАГОНІВ) ====================
+    const trainCanvas = document.getElementById("trainCanvas");
+    const miniTrainCanvas = document.getElementById("miniTrainCanvas");
+    const rideCanvas = document.getElementById("rideCanvas");
+
+    let t = 0;
+    let lastTime = performance.now();
+    const smokeParticles = [];
+    const windStreaks = Array.from({ length: 28 }, (_, idx) => ({
+      xRatio: (idx * 0.13) % 1,
+      yRatio: 0.12 + ((idx * 0.031) % 0.62),
+      len: 40 + (idx % 5) * 24,
+      speedMult: 0.75 + (idx % 4) * 0.18
+    }));
+
+    function drawBogie(ctx, x, y, width, wheelAngle, wheelCount = 2) {
+      ctx.fillStyle = "#171c24";
+      ctx.fillRect(x + 3, y - 5, width - 6, 7);
+      ctx.fillStyle = "#2b3442";
+      ctx.fillRect(x + 7, y - 10, width - 14, 6);
+
+      const wheelRadius = Math.max(7, Math.min(12, width / (wheelCount * 2.5)));
+      for (let i = 0; i < wheelCount; i++) {
+        const ratio = wheelCount === 1 ? 0.5 : i / (wheelCount - 1);
+        const wx = x + wheelRadius + 5 + ratio * (width - (wheelRadius + 5) * 2);
+
+        ctx.save();
+        ctx.translate(wx, y + 3.5);
+        ctx.rotate(wheelAngle);
+
+        ctx.fillStyle = "#4b5563";
+        ctx.beginPath();
+        ctx.arc(0, 0, wheelRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = "#9ca3af";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, wheelRadius - 2, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = "#111827";
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 2;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ang) * (wheelRadius * 0.45), Math.sin(ang) * (wheelRadius * 0.45), 1.8, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    function drawDieselLocomotive(ctx, x, y, w, h, wheelAngle, timeSec, speedKmh) {
+      const vib = Math.sin(timeSec * 22) * (speedKmh > 0 ? 1.1 : 0.35);
+      const ly = y + vib;
+
+      const beam = ctx.createLinearGradient(x + w, ly + h * 0.45, x + w + 190, ly + h * 0.85);
+      beam.addColorStop(0, "rgba(255, 240, 170, 0.4)");
+      beam.addColorStop(1, "rgba(255, 240, 170, 0)");
+      ctx.fillStyle = beam;
+      ctx.beginPath();
+      ctx.moveTo(x + w, ly + h * 0.16);
+      ctx.lineTo(x + w + 190, ly + h * 0.35);
+      ctx.lineTo(x + w + 190, ly + h * 1.1);
+      ctx.lineTo(x + w, ly + h * 0.78);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = "#111827";
+      ctx.beginPath();
+      ctx.roundRect(x + w * 0.32, ly + h - 4, w * 0.36, 13, 4);
+      ctx.fill();
+
+      const bogieW = w * 0.28;
+      drawBogie(ctx, x + w * 0.04, ly + h, bogieW, wheelAngle, 3);
+      drawBogie(ctx, x + w * 0.68, ly + h, bogieW, wheelAngle, 3);
+
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(x - 3, ly + h - 9, w + 8, 10);
+
+      ctx.fillStyle = "#334155";
+      ctx.beginPath();
+      ctx.moveTo(x + w, ly + h - 9);
+      ctx.lineTo(x + w + 10, ly + h + 6);
+      ctx.lineTo(x + w - 3, ly + h + 6);
+      ctx.closePath();
+      ctx.fill();
+
+      const hoodW = w * 0.68;
+      const hoodGrad = ctx.createLinearGradient(0, ly + 8, 0, ly + h);
+      hoodGrad.addColorStop(0, "#b91c1c");
+      hoodGrad.addColorStop(0.55, "#991b1b");
+      hoodGrad.addColorStop(1, "#5c1111");
+      ctx.fillStyle = hoodGrad;
+      ctx.beginPath();
+      ctx.roundRect(x + 3, ly + 9, hoodW, h - 16, [6, 4, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = "#1f2937";
+      for (let gx = x + 14; gx < x + hoodW - 18; gx += 24) {
+        ctx.fillRect(gx, ly + 16, 14, h * 0.34);
+      }
+
+      const stackX = x + hoodW * 0.56;
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(stackX, ly + 2, 10, 8);
+
+      if (Math.random() < 0.42) {
+        smokeParticles.push({
+          x: stackX + 5,
+          y: ly + 1,
+          vx: -40 - speedKmh * 1.3 - Math.random() * 20,
+          vy: -16 - Math.random() * 12,
+          r: 3.5 + Math.random() * 3.5,
+          alpha: 0.38
+        });
+      }
+
+      const cabX = x + hoodW;
+      const cabW = w - hoodW;
+      const cabGrad = ctx.createLinearGradient(0, ly, 0, ly + h);
+      cabGrad.addColorStop(0, "#dc2626");
+      cabGrad.addColorStop(1, "#7f1d1d");
+      ctx.fillStyle = cabGrad;
+      ctx.beginPath();
+      ctx.roundRect(cabX - 2, ly, cabW, h - 7, [6, 11, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(x + 2, ly + h * 0.65, w - 2, 5);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(x + 2, ly + h * 0.71, w - 2, 2);
+
+      ctx.fillStyle = "#bae6fd";
+      ctx.beginPath();
+      ctx.roundRect(cabX + cabW * 0.14, ly + 11, cabW * 0.35, h * 0.27, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(cabX + cabW * 0.55, ly + 11, cabW * 0.34, h * 0.27, 3);
+      ctx.fill();
+
+      ctx.fillStyle = "#fef08a";
+      ctx.beginPath();
+      ctx.arc(cabX + cabW - 2, ly + 9, 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(x + w - 1, ly + h * 0.67, 4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawPassengerCar(ctx, x, y, w, h, wheelAngle, timeSec, variantIndex) {
+      const vib = Math.sin(timeSec * 19 + variantIndex * 1.1) * 1.0;
+      const cy = y + vib;
+
+      const bogieW = Math.min(68, w * 0.24);
+      drawBogie(ctx, x + w * 0.12, cy + h, bogieW, wheelAngle, 2);
+      drawBogie(ctx, x + w * 0.88 - bogieW, cy + h, bogieW, wheelAngle, 2);
+
+      const palettes = [
+        ["#1d5e43", "#144531", "#0c2b1e"],
+        ["#22577a", "#173f59", "#0e2738"],
+        ["#2d6a4f", "#1b4332", "#0f291e"]
+      ];
+      const pal = palettes[variantIndex % palettes.length];
+
+      const bodyGrad = ctx.createLinearGradient(0, cy, 0, cy + h);
+      bodyGrad.addColorStop(0, pal[0]);
+      bodyGrad.addColorStop(0.6, pal[1]);
+      bodyGrad.addColorStop(1, pal[2]);
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(x, cy, w, h, [8, 8, 5, 5]);
+      ctx.fill();
+
+      ctx.fillStyle = "#fbbf24";
+      ctx.fillRect(x + 2, cy + h * 0.64, w - 4, 4.5);
+
+      ctx.fillStyle = "#111827";
+      ctx.fillRect(x + 2, cy + h - 7, w - 4, 7);
+
+      ctx.fillStyle = "#4b5563";
+      ctx.beginPath();
+      ctx.roundRect(x - 3, cy - 8, w + 6, 10, 4);
+      ctx.fill();
+
+      ctx.fillStyle = "#64748b";
+      for (let vx = x + 28; vx < x + w - 28; vx += 56) {
+        ctx.fillRect(vx, cy - 12, 12, 4);
+      }
+
+      const winCount = Math.max(2, Math.floor((w - 36) / 46));
+      const winW = Math.min(26, (w - 44) / (winCount + 1.3));
+      const winH = Math.min(24, h * 0.26);
+      const step = (w - 28) / winCount;
+
+      for (let i = 0; i < winCount; i++) {
+        const wx = x + 16 + i * step;
+        const wy = cy + h * 0.22;
+
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.roundRect(wx - 1.5, wy - 1.5, winW + 3, winH + 3, 3.5);
+        ctx.fill();
+
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath();
+        ctx.roundRect(wx, wy, winW, winH, 2);
+        ctx.fill();
+      }
+    }
+
+    function drawLyingPugOnRoof(ctx, px, py, timeSec, speedKmh, slipActive) {
+      const tremble = slipActive
+        ? Math.sin(timeSec * 44) * 1.6
+        : speedKmh > 5
+          ? Math.sin(timeSec * 16) * 0.5
+          : 0;
+      ctx.save();
+      ctx.translate(px + tremble, py);
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.ellipse(0, -1, 26, 3.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#c8a06e";
+      ctx.beginPath();
+      ctx.roundRect(-28, -6.5, 13, 5, 2.5);
+      ctx.fill();
+
+      ctx.strokeStyle = "#211a16";
+      ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.arc(-21, -10.5, 3.6, 0, Math.PI * 1.7);
+      ctx.stroke();
+
+      ctx.fillStyle = "#d8b484";
+      ctx.beginPath();
+      ctx.ellipse(-3, -7, 20, 6.2, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#c8a06e";
+      ctx.beginPath();
+      ctx.roundRect(13, -6, 15, 5, 2.5);
+      ctx.fill();
+
+      if (state.equipped.gloves) {
+        ctx.fillStyle = "#ff9100";
+        ctx.beginPath();
+        ctx.roundRect(21, -6.8, 8.5, 6, 2.5);
+        ctx.fill();
+      }
+
+      ctx.fillStyle = "#d8b484";
+      ctx.beginPath();
+      ctx.arc(16, -11, 9, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#211a16";
+      ctx.beginPath();
+      ctx.ellipse(10.5, -14, 6, 3.5, -0.25, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#231b17";
+      ctx.beginPath();
+      ctx.ellipse(22.5, -9.8, 4.5, 3.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = "#141110";
+      ctx.beginPath();
+      ctx.arc(18.5, -12, 2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (state.equipped.head) {
+        ctx.strokeStyle = "#1e293b";
+        ctx.lineWidth = 1.9;
+        ctx.beginPath();
+        ctx.moveTo(11.5, -18);
+        ctx.lineTo(14.5, -4.5);
+        ctx.stroke();
+
+        ctx.fillStyle = "#181d26";
+        ctx.fillRect(12.5, -23.5, 9.5, 6);
+        ctx.fillStyle = state.goproRecording ? "#ef4444" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(20.5, -20.5, 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawWindEffect(ctx, w, h, timeSec, speedKmh, slipActive) {
+      const speedNorm = Math.min(1, Math.max(0, speedKmh / MAX_SPEED_KMH));
+      if (speedNorm <= 0.02) return;
+
+      const intensity = slipActive ? 1.0 : speedNorm * 0.45;
+      ctx.save();
+      ctx.strokeStyle = slipActive
+        ? `rgba(248, 250, 252, ${(0.18 + Math.sin(timeSec * 12) * 0.05).toFixed(3)})`
+        : `rgba(226, 232, 240, ${(0.08 * speedNorm).toFixed(3)})`;
+      ctx.lineWidth = slipActive ? 2.0 : 1.3;
+
+      windStreaks.forEach((s) => {
+        const travel = ((timeSec * (260 + speedNorm * 680) * s.speedMult) % (w + s.len * 2));
+        const x2 = w + s.len - travel;
+        const x1 = x2 + s.len * (0.7 + intensity * 0.5);
+        const y = h * s.yRatio + Math.sin(timeSec * 8 + s.xRatio * 20) * (slipActive ? 7 : 3);
+
+        ctx.beginPath();
+        ctx.moveTo(x1, y);
+        ctx.lineTo(x2, y + (slipActive ? 2.5 : 1));
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    function drawTrainScene(canvas, timeSec, dt, mode) {
+      if (!canvas) return;
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      if (canvas.width !== Math.floor(rect.width * dpr) || canvas.height !== Math.floor(rect.height * dpr)) {
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+      }
+
+      const ctx = canvas.getContext("2d");
+      ctx.save();
+      ctx.scale(dpr, dpr);
+      const w = rect.width;
+      const h = rect.height;
+
+      const currentSpeed = mode === "ride"
+        ? state.ride.speed
+        : mode === "mini" ? 35 : 45;
+      const isSlip = mode === "ride" && state.ride.slipActive;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.72);
+      sky.addColorStop(0, "#0b1320");
+      sky.addColorStop(0.6, "#1a2f44");
+      sky.addColorStop(1, "#2f4f6b");
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h * 0.72);
+
+      ctx.fillStyle = "#132230";
+      ctx.beginPath();
+      ctx.moveTo(0, h * 0.72);
+      for (let gx = 0; gx <= w + 60; gx += 60) {
+        const gy = h * 0.64 - Math.sin(gx * 0.008 + timeSec * 0.12) * 14;
+        ctx.lineTo(gx, gy);
+      }
+      ctx.lineTo(w, h * 0.72);
+      ctx.closePath();
+      ctx.fill();
+
+      const speedPx = (currentSpeed / MAX_SPEED_KMH) * 460;
+      const poleScroll = (timeSec * speedPx * 0.6) % 280;
+      for (let px = -poleScroll + 140; px < w + 280; px += 280) {
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(px, h * 0.73);
+        ctx.lineTo(px, h * 0.44);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = "#18241e";
+      ctx.fillRect(0, h * 0.72, w, h * 0.28);
+      ctx.fillStyle = "#26323d";
+      ctx.fillRect(0, h * 0.72, w, h * 0.075);
+
+      const railScroll = (timeSec * speedPx) % 36;
+      const wheelAngle = (timeSec * speedPx) / 14;
+
+      ctx.fillStyle = "#2d1e14";
+      for (let sx = -railScroll; sx < w + 36; sx += 24) {
+        ctx.fillRect(sx, h * 0.755, 10, 7);
+      }
+
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillRect(0, h * 0.745, w, 3.5);
+      ctx.fillRect(0, h * 0.778, w, 3.5);
+
+      const carCount = mode === "mini" ? 2 : 3;
+      const gap = mode === "mini" ? 8 : 10;
+      const carH = Math.min(h * 0.32, mode === "mini" ? 62 : 122);
+      const maxTotalW = w * (mode === "mini" ? 0.9 : 0.88);
+      const locoRatio = 0.86;
+      const unitW = (maxTotalW - gap * carCount) / (carCount + locoRatio);
+      const passW = Math.max(80, unitW);
+      const locoW = Math.max(75, unitW * locoRatio);
+      const totalW = passW * carCount + locoW + gap * carCount;
+      const startX = (w - totalW) * 0.5;
+      const carY = h * 0.745 - carH - 12;
+
+      let cursorX = startX;
+      for (let c = 0; c < carCount; c++) {
+        if (c > 0) {
+          ctx.fillStyle = "#0f172a";
+          ctx.fillRect(cursorX - gap, carY + carH * 0.2, gap + 2, 10);
+        }
+        drawPassengerCar(ctx, cursorX, carY, passW, carH, wheelAngle, timeSec, c);
+        cursorX += passW + gap;
+      }
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(cursorX - gap, carY + carH * 0.2, gap + 2, 10);
+      drawDieselLocomotive(ctx, cursorX, carY, locoW, carH, wheelAngle, timeSec, currentSpeed);
+
+      for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const p = smokeParticles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.r += 13 * dt;
+        p.alpha -= 0.26 * dt;
+        if (p.alpha <= 0) {
+          smokeParticles.splice(i, 1);
+          continue;
+        }
+        ctx.fillStyle = `rgba(203, 213, 225, ${p.alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      const targetCarIdx = carCount >= 2 ? 1 : 0;
+      const pugCarX = startX + targetCarIdx * (passW + gap);
+      const pugX = pugCarX + passW * 0.55;
+      const pugY = carY - 8;
+      drawLyingPugOnRoof(ctx, pugX, pugY, timeSec, currentSpeed, isSlip);
+
+      drawWindEffect(ctx, w, h, timeSec, currentSpeed, isSlip);
+
+      ctx.restore();
+    }
+
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      t += dt;
+
+      if (state.screen === "menu") {
+        trainAudio.update(dt, 45, false);
+        drawTrainScene(trainCanvas, t, dt, "menu");
+      } else if (state.screen === "inventory" && journeyOverlay.classList.contains("open")) {
+        drawTrainScene(miniTrainCanvas, t, dt, "mini");
+      } else if (state.screen === "ride") {
+        if (state.ride.active) {
+          state.ride.elapsed += dt;
+          const progressPct = Math.min(100, (state.ride.elapsed / TOTAL_RIDE_DURATION) * 100);
+
+          if (state.ride.elapsed < ACCEL_DURATION) {
+            state.ride.speed = (state.ride.elapsed / ACCEL_DURATION) * MAX_SPEED_KMH;
+          } else {
+            state.ride.speed = MAX_SPEED_KMH;
+          }
+
+          trainAudio.update(dt, state.ride.speed, state.ride.slipActive);
+
+          if (state.ride.speed >= 15) {
+            windOverlay.classList.add("active");
+          }
+
+          if (state.ride.speed >= MAX_SPEED_KMH) {
+            if (!state.ride.slipActive) {
+              state.ride.slipActive = true;
+              state.ride.grip = INITIAL_GRIP_PCT;
+              state.ride.slipElapsed = 0;
+              slipHud.classList.add("visible");
+              windOverlay.classList.add("heavy");
+            }
+
+            state.ride.slipElapsed += dt;
+
+            // Спад шкали: спочатку 20%/с, потім 30%/с, під кінець 40%/с
+            let drainRate = 20;
+            if (state.ride.slipElapsed >= 50) {
+              drainRate = 40;
+            } else if (state.ride.slipElapsed >= 25) {
+              drainRate = 30;
+            }
+
+            state.ride.grip -= drainRate * dt;
+
+            slipLabelText.textContent = `Тапай ПРОБІЛ (+10%) · Спад: -${drainRate}%/с`;
+            const clampedGrip = Math.max(0, Math.min(100, state.ride.grip));
+            slipPct.textContent = Math.ceil(clampedGrip) + "%";
+            slipFill.style.width = clampedGrip + "%";
+
+            const shakeX = Math.sin(t * 48) * 2.2;
+            const shakeY = Math.cos(t * 56) * 1.6;
+            rideViewport.style.transform = `translate3d(${shakeX.toFixed(2)}px, ${shakeY.toFixed(2)}px, 0)`;
+
+            if (state.ride.grip <= 0) {
+              endRide(false);
+            }
+          }
+
+          speedValue.textContent = String(Math.round(state.ride.speed));
+          rideTimerText.textContent = `Час у дорозі: ${Math.min(TOTAL_RIDE_DURATION, Math.floor(state.ride.elapsed))} / ${TOTAL_RIDE_DURATION} с`;
+          progressText.textContent = Math.round(progressPct) + "%";
+          progressFill.style.width = progressPct + "%";
+
+          if (state.ride.active && state.ride.elapsed >= TOTAL_RIDE_DURATION) {
+            endRide(true);
+          }
+        }
+        drawTrainScene(rideCanvas, t, dt, "ride");
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    renderSlots();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
